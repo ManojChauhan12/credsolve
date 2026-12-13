@@ -38,6 +38,10 @@ def listing(db):
 def get(db, cid, actor):
     row = db.execute("SELECT data FROM cases WHERE id=?", (cid,)).fetchone()
     case = json.loads(row[0]) if row else None
+    if case and case.get("project_id") == "":
+        if actor not in ("system", case["owner"]):
+            raise HTTPException(404, "Unknown case")
+        return case
     if (
         not case
         or (

@@ -170,12 +170,16 @@ def advance(c, actor):
             and h.get("project_id") == c["project_id"]
             and (not actor.startswith("requester:") or h["owner"] == actor)
         ][:20]
-        docs = db.execute(
-            "SELECT id,at,body FROM project_docs WHERE pid=? AND active=1 ORDER BY id DESC LIMIT 20",
-            (c["project_id"],),
-        ).fetchall()
+        docs = (
+            db.execute(
+                "SELECT id,at,body FROM project_docs WHERE pid=? AND active=1 ORDER BY id DESC LIMIT 20",
+                (c["project_id"],),
+            ).fetchall()
+            if c["project_id"]
+            else []
+        )
     try:
-        config = projects.get(c["project_id"], actor, True)
+        config = projects.get(c["project_id"], actor, True) if c["project_id"] else {}
         agent.run(c, history, docs, actor, lambda: save(c, actor, "agent step"), config)
     except Exception:
         c["status"] = "blocked"
@@ -197,7 +201,8 @@ def cases(actor=Depends(identity)):
             "cases": [
                 visible(c, actor)
                 for c in store.listing(db)
-                if c.get("project_id") in allowed
+                if (c.get("project_id") == "" and c["owner"] == actor)
+                or c.get("project_id") in allowed
                 and (
                     not actor.startswith("requester:")
                     or actor in (c["owner"], c.get("assigned"))
@@ -224,7 +229,8 @@ def create(
     require(body.text.strip(), "Describe the problem", 422)
     with lock:
         require(
-            not projects.get(body.project_id, actor).get("disconnected"),
+            (not body.project_id and actor.startswith("requester:"))
+            or not projects.get(body.project_id, actor).get("disconnected"),
             "Reconnect application first",
         )
         c = dict(
@@ -265,8 +271,8 @@ def detail(cid: str, actor=Depends(identity)):
         ]
         for event in c["events"]:
             event.pop("note", None)
-        project = projects.get(c["project_id"], actor)
-        if not actor.startswith("requester:"):
+        if c["project_id"] and not actor.startswith("requester:"):
+            project = projects.get(c["project_id"], actor)
             c.update(repository=project["repository"], branch=project.get("branch"))
         return visible(c, actor)
 
@@ -298,7 +304,8 @@ def change(cid: str, action: str, body: Input, actor=Depends(identity)):
         owner = actor == c["owner"]
         status = c["status"]
         require(
-            not projects.get(c["project_id"], actor).get("disconnected"),
+            not c["project_id"]
+            or not projects.get(c["project_id"], actor).get("disconnected"),
             "Reconnect this project before making changes",
         )
         require(status != "closed" or action == "reopen", "Reopen closed request first")
@@ -501,7 +508,15 @@ def change(cid: str, action: str, body: Input, actor=Depends(identity)):
             raise HTTPException(404, "Unknown action")
         if not c.get("unresolved_conflict"):
             c["status"] = "investigating"
-        c["messages"].append([actor, action + ": " + body.text])
+        if action != "run" or body.text.strip():
+            c["messages"].append(
+                [
+                    actor,
+                    body.text
+                    if action in ("reply", "run")
+                    else action + ": " + body.text,
+                ]
+            )
         save(c, actor, action)
         advance(c, actor)
         return visible(c, actor)

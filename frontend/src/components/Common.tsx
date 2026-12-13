@@ -62,13 +62,16 @@ export function Badge({ value }: { value: string }) {
   );
 }
 export function Selector() {
-  const { projects, select, pid } = useWorkspace();
+  const { projects, select, pid, account } = useWorkspace();
+  const personal = account.actor.startsWith("requester:");
+  if (personal && !projects.length) return null;
   return (
     <select
       aria-label="Project"
       value={pid}
       onChange={(e) => select(e.target.value)}
     >
+      {personal && <option value="">Personal requests</option>}
       {!projects.length && <option>No projects</option>}
       {projects.map((p) => (
         <option key={p.id} value={p.id}>

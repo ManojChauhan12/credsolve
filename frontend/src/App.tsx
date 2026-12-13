@@ -160,12 +160,11 @@ function Shell({
     ? data?.data?.cases.find((c) => c.id === pathname.split("/")[2])?.project_id
     : undefined;
   const pid =
-    linked ||
-    projects.find((p) => p.id === selected)?.id ||
-    projects[0]?.id ||
-    "";
+    linked ??
+    projects.find((p) => p.id === selected)?.id ??
+    (role === "requester" ? "" : (projects[0]?.id ?? ""));
   useEffect(() => {
-    if (linked) choose(linked);
+    if (linked !== undefined) choose(linked);
   }, [linked]);
   const cases = (data?.data?.cases || [])
     .filter((c) => c.project_id === pid)
@@ -366,7 +365,9 @@ function Shell({
                           {dark ? "Light" : "Dark"} mode
                         </button>{" "}
                         <button onClick={logout}>Sign out</button>
-                        {!pid && <Empty>No project access yet.</Empty>}
+                        {role !== "requester" && !pid && (
+                          <Empty>No project access yet.</Empty>
+                        )}
                       </section>
                     }
                   />

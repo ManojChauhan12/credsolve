@@ -33,7 +33,11 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). Vite proxies /api to the local backend. The optional frontend/.env variable VITE_API_BASE_URL accepts /api or a backend origin with an optional /api suffix. Keep the same hostname for cookie-based development. For direct cross-origin use, add the exact frontend origin to FRONTEND_ORIGINS. Never put secrets in Vite variables.
 
-## First workflow
+## Personal requests
+
+Standard users can select Overview or New Request, enter a description and start an investigation immediately. The title is optional. Personal requests are visible only to the submitting user and use no project documents, repositories or other integrations. If you have project access, select an application in the header before submitting to use its shared context instead.
+
+## First project workflow
 
 1. Select Admin on the sign-in screen and use the locally provisioned administrator account. Standard users and legacy specialists select User. Open Applications and connect an application. A name is sufficient for product requests. Check connections after adding integrations.
 2. Register standard users and grant access using their email in Users. Admins see projects where they are members. A standard user sees submitted or assigned requests in those projects.

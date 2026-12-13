@@ -128,6 +128,22 @@ try {
       throw e;
     });
   assert.equal(await page.locator('aside a[href="/users"]').count(), 0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const route of ["/", "/new"]) {
+    await page.goto(url + route);
+    await text("Start AI Investigation").waitFor();
+    assert.equal(await page.getByLabel("Project", { exact: true }).count(), 0);
+    await page
+      .locator("textarea")
+      .fill("Investigate duplicate payment notifications");
+    await click("Start AI Investigation");
+    await text("Retry agent").waitFor();
+    await page.reload();
+    await text("Send reply").waitFor();
+    await page.getByLabel("Message", { exact: true }).fill("Only on retries");
+    await click("Send reply");
+    await page.getByText("reply: Only on retries").first().waitFor();
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS: route protection, sign-in, application creation, empty dashboard, model outage, evidence, admin navigation, theme, tablet/mobile width, logout, registration, user navigation",

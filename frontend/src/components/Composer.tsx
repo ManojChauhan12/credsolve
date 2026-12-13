@@ -5,14 +5,17 @@ import { Selector, useWorkspace } from "./Common";
 import { api, failure } from "../api/client";
 import type { Case } from "../types";
 export function Composer({ full = false }: { full?: boolean }) {
-  const { pid, projects, admin, refresh } = useWorkspace(),
+  const { pid, projects, admin, refresh, account } = useWorkspace(),
     navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<{ title: string; text: string }>();
-  const enabled = pid && !projects.find((p) => p.id === pid)?.disconnected;
+  const user = account.actor.startsWith("requester:");
+  const enabled = pid
+    ? !projects.find((p) => p.id === pid)?.disconnected
+    : user;
   return (
     <form
       className="card composer"
@@ -20,7 +23,7 @@ export function Composer({ full = false }: { full?: boolean }) {
         try {
           const { data } = await api.post<Case>("cases?defer=true", {
             ...body,
-            project_id: pid,
+            project_id: pid || undefined,
           });
           refresh();
           navigate("/workspace/" + data.id);
@@ -48,8 +51,8 @@ export function Composer({ full = false }: { full?: boolean }) {
         {...register("text")}
       />
       <div className="flex gap-2 justify-between flex-wrap">
-        <Selector />
-        <button className="primary" disabled={!enabled || isSubmitting}>
+        {!user && <Selector />}
+        <button className="primary ml-auto" disabled={!enabled || isSubmitting}>
           {isSubmitting ? "Starting…" : "Start AI Investigation"}
           <ArrowUpRight />
         </button>
@@ -59,7 +62,7 @@ export function Composer({ full = false }: { full?: boolean }) {
           {admin ? (
             <Link to="/applications">Connect an application to start →</Link>
           ) : (
-            "Ask your administrator for access to an active project."
+            "This project is disconnected. Choose Personal requests in the header to continue."
           )}
         </p>
       )}

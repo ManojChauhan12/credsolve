@@ -340,3 +340,43 @@ def test_local_admin_immediate_session(monkeypatch, tmp_path):
             "/api/signup-admin", json=user, headers={"Origin": "https://example.org"}
         ).json() == {"pending": True}
         assert browser.get("/api/account").status_code == 401
+
+
+def test_personal_investigation_without_projects(client, monkeypatch):
+    contexts = []
+
+    def decide(context):
+        contexts.append(context)
+        return agent.Decision(
+            classification="bug",
+            reason="Duplicate payments",
+            action="ask",
+            message="Which payments?",
+        ), {}
+
+    monkeypatch.setattr(agent, "decide", decide)
+    client.post("/api/signin", json=user)
+    assert client.get("/api/projects").json() == []
+    case = client.post(
+        "/api/cases?defer=true", json={"text": "Payment counted twice"}
+    ).json()
+    path = "/api/cases/" + case["id"]
+    current = client.get(path).json()
+    assert current["status"] == "needs context" and current["project_id"] == ""
+    assert client.get("/api/cases").json()["cases"][0]["id"] == case["id"]
+    assert (
+        client.post(
+            path + "/reply", json={"text": "Retry", "version": current["version"]}
+        ).status_code
+        == 200
+    )
+    assert (
+        len(contexts) == 2 and not contexts[0]["tools"] and not contexts[0]["documents"]
+    )
+    client.post("/api/signup", json={**user, "email": "another@example.test"})
+    assert client.get(path).status_code == 404
+    assert client.get("/api/cases").json()["cases"] == []
+    client.post("/api/cases", json={"text": "Different problem"})
+    assert contexts[-1]["history"] == []
+    client.post("/api/signin", json=admin)
+    assert client.get(path).status_code == 404
