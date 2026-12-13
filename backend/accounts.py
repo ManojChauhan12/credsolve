@@ -5,7 +5,7 @@ import secrets
 import time
 from typing import Literal
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from .store import connect
 
@@ -26,6 +26,10 @@ def init():
 class Login(BaseModel):
     email: str
     password: str
+
+
+class Signin(Login):
+    portal: Literal["admin", "user"] | None = None
 
 
 class Signup(Login):
@@ -74,6 +78,33 @@ def start(response, actor):
 
 @router.post("/signup")
 def signup(body: Signup, response: Response):
+    return register(body, response, "requester")
+
+
+@router.post("/signup-admin")
+def signup_admin(body: Login, response: Response, request: Request):
+    from urllib.parse import urlsplit
+
+    local_hosts = {"localhost", "127.0.0.1", "::1"}
+    origin = request.headers.get("origin")
+    immediate = (
+        os.getenv("LOCAL_ADMIN_SIGNUP") == "1"
+        and os.getenv("COOKIE_SECURE") != "1"
+        and request.client is not None
+        and request.client.host in local_hosts
+        and request.url.hostname in local_hosts
+        and (not origin or urlsplit(origin).hostname in local_hosts)
+    )
+    return register(body, response, "admin", immediate=immediate)
+
+
+def register(
+    body: Login,
+    response: Response,
+    role: Literal["requester", "admin"],
+    *,
+    immediate: bool = False,
+):
     email = body.email.strip().lower()
     if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         raise HTTPException(422, "Enter a valid email address.")
@@ -81,8 +112,8 @@ def signup(body: Signup, response: Response):
         raise HTTPException(422, "Use 10 to 128 characters for your password.")
     salt = secrets.token_bytes(16)
     hashed = digest(body.password, salt)
-    actor = body.role + ":" + secrets.token_hex(6)
-    active = body.role == "requester"
+    actor = role + ":" + secrets.token_hex(6)
+    active = role == "requester" or immediate
     with connect(True) as db:
         if db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
             raise HTTPException(409, "Email already registered. Sign in instead.")
@@ -95,7 +126,7 @@ def signup(body: Signup, response: Response):
 
 
 @router.post("/signin")
-def signin(body: Login, response: Response):
+def signin(body: Signin, response: Response):
     with connect() as db:
         row = db.execute(
             "SELECT actor,salt,digest,active FROM users WHERE email=?",
@@ -106,6 +137,12 @@ def signin(body: Login, response: Response):
         raise HTTPException(401, "Email or password is incorrect.")
     if not row[3]:
         raise HTTPException(403, "This role is awaiting administrator approval.")
+    if body.portal == "admin" and not row[0].startswith("admin:"):
+        raise HTTPException(
+            403, "This account has no admin access. Choose User to sign in."
+        )
+    if body.portal == "user" and row[0].startswith("admin:"):
+        raise HTTPException(403, "Choose Admin to sign in with this account.")
     return start(response, row[0])
 
 
@@ -136,7 +173,10 @@ def approve_user(target: str, actor=Depends(identity)):
     if not actor.startswith("admin:"):
         raise HTTPException(403, "Administrator required.")
     with connect(True) as db:
-        db.execute("UPDATE users SET active=1 WHERE actor=?", (target,))
+        if not db.execute(
+            "UPDATE users SET active=1 WHERE actor=? AND active=0", (target,)
+        ).rowcount:
+            raise HTTPException(409, "No pending registration for this account.")
     return {}
 
 

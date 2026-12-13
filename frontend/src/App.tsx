@@ -9,6 +9,8 @@ import {
   useNavigate,
 } from "react-router-dom";
 import {
+  ShieldCheck,
+  UserRound,
   LayoutDashboard,
   SquarePlus,
   Inbox,
@@ -222,6 +224,10 @@ function Shell({
         )}
         <aside>
           <Brand />
+          <div className="role-label" title={profile}>
+            {admin ? <ShieldCheck /> : <UserRound />}
+            <span>{profile}</span>
+          </div>
           {links.map(([path, name, Icon], i) =>
             !admin && i >= 4 && i <= 10 ? null : (
               <div key={name}>
@@ -252,7 +258,10 @@ function Shell({
               <PanelLeft />
             </button>
             <div className="mr-auto">
-              <small>Workspace /</small>
+              <small>
+                {admin ? "Admin" : role === "requester" ? "User" : "Reviewer"}{" "}
+                workspace /
+              </small>
               <b>{title}</b>
             </div>
             <Selector />

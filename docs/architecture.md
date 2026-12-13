@@ -17,7 +17,7 @@ Submission saves a case before scheduling the initial model run. Subsequent acti
 | stakeholder | Existing product review and knowledge submission rights within member projects. |
 | admin | User and reviewer capabilities plus project management, membership, audit and evaluation access. |
 
-Management routes are restricted to administrators. Legacy specialists retain relevant case actions in the shared workspace. New administrator identities are provisioned locally. Project membership grants do not change roles. Assignment grants access to the selected request, so only an administrator may change it.
+Management routes are restricted to administrators. Legacy specialists retain relevant case actions in the shared workspace. Admin sign-up creates an inactive identity. A current administrator can approve it in Users, or the operator can activate it locally. Project membership grants do not change roles. Assignment grants access to the selected request, so only an administrator may change it.
 
 The server enforces current PRD approval before tickets, requires a stakeholder decision for unresolved conflicts and preserves earlier agreements. The repair budget is three patches. A passing test fingerprints the diff. Review and PR submission both recheck that hash. A missing, empty or truncated review diff escalates. The GitHub adapter creates a branch and PR without merging. Delivery, verification and confirmation are separate transitions.
 

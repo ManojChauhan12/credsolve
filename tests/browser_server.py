@@ -13,6 +13,7 @@ def main():
         os.environ.update(
             DB_PATH=str(Path(directory) / "smoke.db"),
             COOKIE_SECURE="0",
+            LOCAL_ADMIN_SIGNUP="1",
             OPENROUTER_API_KEY="",
         )
         from backend.main import app, accounts, store

@@ -609,3 +609,38 @@ table {
     max-height: 40vh;
   }
 }
+.portals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--page);
+  padding: 4px;
+  border-radius: 12px;
+  gap: 5px;
+}
+.portals button {
+  background: transparent;
+  color: var(--dim);
+  border-color: transparent;
+}
+.portals button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--link);
+  border-color: var(--line);
+  box-shadow: 0 2px 5px #111b3210;
+}
+.role-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #d7e2ff;
+  background: #223051;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+@media (min-width: 901px) {
+  .shell.toggled .role-label span {
+    display: none;
+  }
+}

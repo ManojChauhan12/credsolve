@@ -23,3 +23,5 @@ Original 3100, expected 2000, attempted repair 2800. Failed as intended.
 
 No live OpenRouter, GitHub, Docker or third-party API run. Provider performance
 and end-to-end success on the five assignment scenarios remain unmeasured.
+
+After adding the User and Admin sign-in selector, 15 backend tests passed with one deprecation warning. ESLint, production build and the isolated Chrome smoke test passed again.

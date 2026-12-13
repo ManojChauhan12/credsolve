@@ -276,3 +276,67 @@ def test_collection_example():
     assert report["expected"] == 2000
     assert report["settled_only"] == 2800
     assert not report["test_passed"]
+
+
+def test_login_portals(client):
+    client.post("/api/signout")
+    for credentials, portal in [(user, "admin"), (admin, "user")]:
+        assert (
+            client.post(
+                "/api/signin", json={**credentials, "portal": portal}
+            ).status_code
+            == 403
+        )
+        assert client.get("/api/account").status_code == 401
+    for credentials, portal in [(user, "user"), (admin, "admin")]:
+        assert (
+            client.post(
+                "/api/signin", json={**credentials, "portal": portal}
+            ).status_code
+            == 200
+        )
+        client.post("/api/signout")
+
+
+def test_admin_registration_requires_approval(client, monkeypatch):
+    monkeypatch.setenv("LOCAL_ADMIN_SIGNUP", "0")
+    applicant = {**user, "email": "reviewer@example.test"}
+    client.post("/api/signout")
+    assert client.post("/api/signup-admin", json=applicant).json() == {"pending": True}
+    assert client.get("/api/account").status_code == 401
+    assert client.post("/api/signin", json=applicant).status_code == 403
+    client.post("/api/signin", json=admin)
+    actor, email = client.get("/api/account").json()["pending"][0]
+    assert email == applicant["email"] and actor.startswith("admin:")
+    path = "/api/approve-user/" + actor
+    client.post("/api/signin", json=user)
+    assert client.post(path).status_code == 403
+    client.post("/api/signin", json=admin)
+    assert client.post(path).status_code == 200
+    assert client.post(path).status_code == 409
+    client.post("/api/signout")
+    assert (
+        client.post("/api/signin", json={**applicant, "portal": "admin"}).json()[
+            "actor"
+        ]
+        == actor
+    )
+    assert client.get("/api/projects").json() == []
+
+
+def test_local_admin_immediate_session(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCAL_ADMIN_SIGNUP", "1")
+    monkeypatch.setenv("COOKIE_SECURE", "0")
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "local.db"))
+    with TestClient(
+        app, base_url="http://localhost", client=("127.0.0.1", 51000)
+    ) as browser:
+        result = browser.post("/api/signup-admin", json=admin)
+        assert result.json()["actor"].startswith("admin:")
+        assert browser.get("/api/account").json()["pending"] == []
+        assert browser.post("/api/projects", json={"name": "Local"}).status_code == 200
+        browser.post("/api/signout")
+        assert browser.post(
+            "/api/signup-admin", json=user, headers={"Origin": "https://example.org"}
+        ).json() == {"pending": True}
+        assert browser.get("/api/account").status_code == 401

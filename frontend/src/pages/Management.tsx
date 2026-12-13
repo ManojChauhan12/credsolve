@@ -251,6 +251,9 @@ export function Members({ reload }: { reload: () => void }) {
   const { account, pid, revision, refresh } = useWorkspace(),
     path = "projects/" + pid;
   const members = useGet<Account[]>(pid ? path + "/members" : "", revision);
+  const pending =
+    useGet<Account>("account", revision, 15000)?.data?.pending ??
+    account.pending;
   async function mutate(url: string, email?: string, remove = false) {
     if (!confirm("Change access for this account?")) return;
     try {
@@ -304,9 +307,10 @@ export function Members({ reload }: { reload: () => void }) {
       ) : (
         <Empty>Connect an application first.</Empty>
       )}
-      {account.pending.map(([id, email]) => (
+      {!!pending.length && <h2 className="mt-6">Pending account approvals</h2>}
+      {pending.map(([id, email]) => (
         <button key={id} onClick={() => mutate("approve-user/" + id)}>
-          Approve legacy {id.split(":")[0]} · {email}
+          Approve {id.split(":")[0]} · {email}
         </button>
       ))}
     </section>

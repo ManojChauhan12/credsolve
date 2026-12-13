@@ -14,7 +14,7 @@ test -f .env || cp .env.example .env
 python -m backend.accounts admin@example.com
 ```
 
-Choose an unused administrator email and enter a password when prompted. An existing pending legacy administrator can also be activated with the same command. Public registration always creates a standard user. Existing roles are preserved.
+Choose an unused administrator email and enter a password when prompted. Alternatively, choose Admin → Sign up as Admin in the browser. For trusted local development, LOCAL_ADMIN_SIGNUP=1 in the root .env signs new admins in immediately over loopback with COOKIE_SECURE=0. Restart FastAPI after changing this setting. Anyone with access to the local app can register as an admin. Keep this disabled on shared or deployed servers, including behind proxies. Otherwise an active admin approves registrations in Users. For the first admin only, the server operator can activate the pending registration with the same command using the registered email. Verify the applicant before approval. Standard users can sign in immediately. Existing roles are preserved.
 
 Set OPENROUTER_API_KEY and optionally OPENROUTER_MODEL in the root .env for live decisions. Without a key, requests are saved and show a retryable failure. To store a GitHub token, generate a Fernet key once and put it in INTEGRATION_KEY. Keep it with your database backups. Replacing it makes existing tokens unreadable.
 
@@ -35,7 +35,7 @@ Open [localhost:5173](http://localhost:5173). Vite proxies /api to the local bac
 
 ## First workflow
 
-1. Sign in as the administrator. Open Applications and connect an application. A name is sufficient for product requests. Check connections after adding integrations.
+1. Select Admin on the sign-in screen and use the locally provisioned administrator account. Standard users and legacy specialists select User. Open Applications and connect an application. A name is sufficient for product requests. Check connections after adding integrations.
 2. Register standard users and grant access using their email in Users. Admins see projects where they are members. A standard user sees submitted or assigned requests in those projects.
 3. Enter a problem on Overview. In AI Workspace, answer questions and inspect Execution and Details & evidence. An admin or legacy engineer must start a technical run for tool execution. A blocked run can be retried after its cause is fixed.
 4. In Approvals, open the request and inspect the current PRD or diff. Record reviewer feedback in the message box before rejecting, requesting changes or resolving a conflict. PRD approval invokes the model to create tickets. A tested change needs change approval and a separate GitHub submission decision.
