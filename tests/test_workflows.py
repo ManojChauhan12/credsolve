@@ -379,4 +379,15 @@ def test_personal_investigation_without_projects(client, monkeypatch):
     client.post("/api/cases", json={"text": "Different problem"})
     assert contexts[-1]["history"] == []
     client.post("/api/signin", json=admin)
-    assert client.get(path).status_code == 404
+    assert client.get(path).status_code == 200
+    assert len(client.get("/api/cases").json()["cases"]) == 2
+    latest = client.get(path).json()
+    result = client.post(
+        path + "/reply",
+        json={"version": latest["version"], "text": "Check the retry count"},
+    )
+    assert result.status_code == 200
+    assert contexts[-1]["history"] == [] and not contexts[-1]["tools"]
+    client.post("/api/signin", json=user)
+    assert len(client.get("/api/cases").json()["cases"]) == 1
+    assert client.get(path).json()["messages"][-2][1] == "Check the retry count"

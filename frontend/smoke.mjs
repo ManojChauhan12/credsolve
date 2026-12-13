@@ -142,8 +142,18 @@ try {
     await text("Send reply").waitFor();
     await page.getByLabel("Message", { exact: true }).fill("Only on retries");
     await click("Send reply");
-    await page.getByText("reply: Only on retries").first().waitFor();
+    await page.getByText("Only on retries").first().waitFor();
   }
+  await click("Logout");
+  await text("Welcome back").waitFor();
+  await click("Admin");
+  await login("reviewer@example.test", "Sign in");
+  assert.equal(await page.locator(".stats strong").first().textContent(), "2");
+  await click("Requests");
+  await click("Investigate duplicate payment notifications");
+  await text("Conversation").waitFor();
+  await click("Details & evidence");
+  await text("Request details").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "PASS: route protection, sign-in, application creation, empty dashboard, model outage, evidence, admin navigation, theme, tablet/mobile width, logout, registration, user navigation",

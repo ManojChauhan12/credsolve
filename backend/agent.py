@@ -133,6 +133,7 @@ def model_failure(exc):
 def run(case, history, docs, actor, checkpoint, config=None):
     config = config or {}
     role = actor.split(":")[0]
+    can_use_tools = role in ("admin", "engineer") and case.get("project_id") != ""
     case["sources"] = [row[0] for row in docs]
     for _ in range(8):
         case["step"] = {"action": "Model decision", "state": "Running"}
@@ -143,7 +144,7 @@ def run(case, history, docs, actor, checkpoint, config=None):
                     "case": case,
                     "history": history,
                     "documents": docs,
-                    "tools": tools.TOOLS if role in ("admin", "engineer") else {},
+                    "tools": tools.TOOLS if can_use_tools else {},
                     "api_endpoint_count": len(config.get("api_urls", [])),
                     "role": role,
                     "integrations": {
@@ -176,7 +177,9 @@ def run(case, history, docs, actor, checkpoint, config=None):
             try:
                 if case.get("unresolved_conflict"):
                     raise PermissionError("Stakeholder decision required")
-                if role not in ("engineer", "admin"):
+                if case.get("project_id") == "":
+                    raise PermissionError("Technical tools require a connected project")
+                if not can_use_tools:
                     raise PermissionError("Engineer must authorize tool execution")
                 if d.tool == "rollback":
                     case["tested"] = False
@@ -207,7 +210,7 @@ def run(case, history, docs, actor, checkpoint, config=None):
                 {"tool": d.tool, "result": result, "path": d.arguments.get("path")}
             )
             checkpoint()
-            if role not in ("admin", "engineer") or case.get("unresolved_conflict"):
+            if not can_use_tools or case.get("unresolved_conflict"):
                 case["status"] = (
                     "conflict" if case.get("unresolved_conflict") else "escalated"
                 )

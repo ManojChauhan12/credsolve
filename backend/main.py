@@ -168,7 +168,11 @@ def advance(c, actor):
             for h in store.listing(db)
             if h["id"] != c["id"]
             and h.get("project_id") == c["project_id"]
-            and (not actor.startswith("requester:") or h["owner"] == actor)
+            and (
+                h["owner"] == c["owner"]
+                if not c["project_id"]
+                else not actor.startswith("requester:") or h["owner"] == actor
+            )
         ][:20]
         docs = (
             db.execute(
@@ -201,7 +205,7 @@ def cases(actor=Depends(identity)):
             "cases": [
                 visible(c, actor)
                 for c in store.listing(db)
-                if (c.get("project_id") == "" and c["owner"] == actor)
+                if (c.get("project_id") == "" and store.can_view_general(c, actor))
                 or c.get("project_id") in allowed
                 and (
                     not actor.startswith("requester:")
@@ -229,7 +233,7 @@ def create(
     require(body.text.strip(), "Describe the problem", 422)
     with lock:
         require(
-            (not body.project_id and actor.startswith("requester:"))
+            (not body.project_id and actor.startswith(("requester:", "admin:")))
             or not projects.get(body.project_id, actor).get("disconnected"),
             "Reconnect application first",
         )

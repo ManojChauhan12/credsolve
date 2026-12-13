@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Account, Case, Project } from "../types";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Layers3, Inbox, ArrowUpRight } from "lucide-react";
 export const Context = createContext<{
   account: Account;
@@ -62,7 +62,17 @@ export function Badge({ value }: { value: string }) {
   );
 }
 export function Selector() {
-  const { projects, select, pid, account } = useWorkspace();
+  const { projects, select, pid, account, admin } = useWorkspace();
+  const { pathname } = useLocation();
+  const general =
+    admin &&
+    ![
+      "/applications",
+      "/knowledge",
+      "/users",
+      "/evaluation",
+      "/audit",
+    ].includes(pathname);
   const personal = account.actor.startsWith("requester:");
   if (personal && !projects.length) return null;
   return (
@@ -71,8 +81,8 @@ export function Selector() {
       value={pid}
       onChange={(e) => select(e.target.value)}
     >
-      {personal && <option value="">Personal requests</option>}
-      {!projects.length && <option>No projects</option>}
+      {(personal || general) && <option value="">General requests</option>}
+      {!general && !projects.length && <option>No projects</option>}
       {projects.map((p) => (
         <option key={p.id} value={p.id}>
           {p.name}

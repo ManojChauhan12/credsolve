@@ -80,7 +80,7 @@ function fields(value: unknown): React.ReactNode {
 function Details({ c }: { c: Case }) {
   const { admin, pid } = useWorkspace();
   const members = useGet<Account[]>(
-    admin ? "projects/" + pid + "/members" : "",
+    admin && pid ? "projects/" + pid + "/members" : "",
   );
   const { refresh } = useWorkspace();
   const docs = useGet<DocumentRow[]>(

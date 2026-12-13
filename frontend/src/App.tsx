@@ -159,10 +159,18 @@ function Shell({
   const linked = pathname.startsWith("/workspace/")
     ? data?.data?.cases.find((c) => c.id === pathname.split("/")[2])?.project_id
     : undefined;
+  const projectPage = [
+    "/applications",
+    "/knowledge",
+    "/users",
+    "/evaluation",
+    "/audit",
+  ].includes(pathname);
+  const general = role === "requester" || (admin && !projectPage);
   const pid =
     linked ??
     projects.find((p) => p.id === selected)?.id ??
-    (role === "requester" ? "" : (projects[0]?.id ?? ""));
+    (general ? "" : (projects[0]?.id ?? ""));
   useEffect(() => {
     if (linked !== undefined) choose(linked);
   }, [linked]);
@@ -184,7 +192,10 @@ function Shell({
     if (pathname.startsWith("/workspace")) navigate("/workspace");
   }
   const key = pathname.split("/")[1];
-  const title = links.find(([path]) => path === key)?.[1];
+  const title =
+    admin && key === "requests"
+      ? "Requests"
+      : links.find(([path]) => path === key)?.[1];
   const attention = cases.filter(
     (c) =>
       pending(c) ||
@@ -237,7 +248,9 @@ function Shell({
                 )}
                 <NavLink title={name} to={"/" + path}>
                   <Icon />
-                  <span>{name}</span>
+                  <span>
+                    {admin && path === "requests" ? "Requests" : name}
+                  </span>
                 </NavLink>
               </div>
             ),
@@ -333,7 +346,10 @@ function Shell({
                     path="/requests"
                     element={
                       <section className="card">
-                        <h2>My Requests · {matches.length}</h2>
+                        <h2>
+                          {admin ? "Requests" : "My Requests"} ·{" "}
+                          {matches.length}
+                        </h2>
                         <RequestList items={matches} />
                       </section>
                     }

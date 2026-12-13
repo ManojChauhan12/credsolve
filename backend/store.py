@@ -35,11 +35,15 @@ def listing(db):
     ]
 
 
+def can_view_general(case, actor):
+    return actor == case["owner"] or actor.startswith("admin:")
+
+
 def get(db, cid, actor):
     row = db.execute("SELECT data FROM cases WHERE id=?", (cid,)).fetchone()
     case = json.loads(row[0]) if row else None
     if case and case.get("project_id") == "":
-        if actor not in ("system", case["owner"]):
+        if actor != "system" and not can_view_general(case, actor):
             raise HTTPException(404, "Unknown case")
         return case
     if (

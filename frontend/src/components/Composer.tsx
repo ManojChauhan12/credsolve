@@ -15,7 +15,7 @@ export function Composer({ full = false }: { full?: boolean }) {
   const user = account.actor.startsWith("requester:");
   const enabled = pid
     ? !projects.find((p) => p.id === pid)?.disconnected
-    : user;
+    : user || admin;
   return (
     <form
       className="card composer"
@@ -57,12 +57,13 @@ export function Composer({ full = false }: { full?: boolean }) {
           <ArrowUpRight />
         </button>
       </div>
+      {user && !pid && <small>Visible to you and workspace admins.</small>}
       {!enabled && (
         <p>
           {admin ? (
             <Link to="/applications">Connect an application to start →</Link>
           ) : (
-            "This project is disconnected. Choose Personal requests in the header to continue."
+            "This project is disconnected. Choose General requests in the header to continue."
           )}
         </p>
       )}

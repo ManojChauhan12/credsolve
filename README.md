@@ -33,9 +33,9 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). Vite proxies /api to the local backend. The optional frontend/.env variable VITE_API_BASE_URL accepts /api or a backend origin with an optional /api suffix. Keep the same hostname for cookie-based development. For direct cross-origin use, add the exact frontend origin to FRONTEND_ORIGINS. Never put secrets in Vite variables.
 
-## Personal requests
+## General requests
 
-Standard users can select Overview or New Request, enter a description and start an investigation immediately. The title is optional. Personal requests are visible only to the submitting user and use no project documents, repositories or other integrations. If you have project access, select an application in the header before submitting to use its shared context instead.
+Standard users can select Overview or New Request, enter a description and start an investigation immediately. The title is optional. General requests appear in the submitting user’s workspace and the Admin inbox. All active admins on this installation can review them, including earlier submissions. Other standard users cannot access them. General requests use no project documents, repositories or integrations. Choose General requests in the header to return to this inbox. If you have project access, select an application in the header before submitting to use its shared context instead.
 
 ## First project workflow
 
