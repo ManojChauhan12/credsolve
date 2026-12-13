@@ -1,0 +1,25 @@
+..............                                                           [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /Users/manojchauhan/Downloads/ResolveIQ_Final/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+14 passed, 1 warning in 5.71s
+
+Frontend validation on 2026-12-13
+npm install                  passed
+npm run typecheck            passed
+npm run lint                 passed
+npm run build                passed (Vite 7.3.8)
+node smoke.mjs               passed (headless Chrome against loopback FastAPI)
+Checked protected routing, admin login, application creation, zero counts,
+model-key outage, evidence panel, management navigation, integration approval,
+reconnection, theme toggle, tablet and mobile overflow, sign-out, registration
+and standard-user route restrictions. See overview.png and mobile.png.
+
+Standalone sandbox calculation
+Original 3100, expected 2000, attempted repair 2800. Failed as intended.
+
+No live OpenRouter, GitHub, Docker or third-party API run. Provider performance
+and end-to-end success on the five assignment scenarios remain unmeasured.
